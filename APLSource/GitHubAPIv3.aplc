@@ -23,7 +23,7 @@
 
     ∇ History
       :Access Public Shared
-    ⍝ * 2.1.1 from 2026-06-21
+    ⍝ * 2.1.1 from 2026-06-22
     ⍝   * Bug fix: `CheckForUpdate` wrongly removed additional info from the version info.
     ⍝     As a result v1.2.3-beta-1 in the WS was not considered to be "worse" than v1.2.3 on GitHub
     ⍝ * 2.1.0 from 2025-04-21

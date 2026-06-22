@@ -20,5 +20,5 @@
   source: "APLSource/GitHubAPIv3.aplc",
   tags: "github-utilities",
   userCommandScript: "",
-  version: "2.1.1+65",
+  version: "2.1.1+66",
 }
