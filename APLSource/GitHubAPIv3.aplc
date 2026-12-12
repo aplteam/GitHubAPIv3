@@ -283,31 +283,34 @@
       :EndIf
     ∇
 
-    ∇ url←{tag}GetRelease(repoName type);more;length;info;gitPath;ns;ind
+    ∇ url←{tag}GetRelease(repoName type);info;ind
     ⍝ Returns the URL of a version (release) of `repoName`, be default the latest one.
     ⍝ Draft releases are ignored.\\
     ⍝ The URL depends on what `type` is.
     ⍝ `type` may be one of: <EXE>, <ZIP>, <TAR>. `type` is not case sensitive.\\
     ⍝ The optional left argument `tag` can be used to request a particular version rather than the latest one.
-    ⍝ `tag` can be something like `1.2.3` (or `1.2.3.4`) or `v1.2.3` (or `v1.2.3.4`).\\
-    ⍝ Returns the download url or an empty vector in case of failure, for example when the given type cannot be detected.
+    ⍝ `tag` can be something like `1.2.3` (or `1.2.3.4`) or `v1.2.3` (or `v1.2.3.4`): a leading "v" is ignored
+    ⍝ on both sides, so `1.2.3` finds a release tagged `v1.2.3` and vice versa.\\
+    ⍝ Returns the download url or an empty vector in case of failure, for example when the given type cannot be
+    ⍝ detected or there is no release with the given `tag`.
       :Access Public Instance
-      gitPath←'https://api.github.com/repos/',_owner,'/',repoName,'/releases'
-      ns←GetJson gitPath
       url←''
       type←1 ⎕C type
       'Invalid right argument ("type")'⎕SIGNAL 11/⍨~(⊂type)∊'EXE' 'ZIP' 'TAR'
-      info←GetLatestReleaseInfo repoName
       :If 0=⎕NC'tag'
-          tag←((1⍴info.tag_name)∊'Vv')↓info.tag_name
+          info←GetLatestReleaseInfo repoName
+      :Else
+          info←repoName FindReleaseByTag tag
       :EndIf
-      :If (⊂type)∊'ZIP' 'TAR'
-          url←('ZIP' 'TAR'⍳⊂type)⊃info.(zipball_url tarball_url)
-      :ElseIf 'EXE'≡type
-      :AndIf 0<≢info.assets
-          ind←(⎕C ¯4↑¨info.assets.name)⍳⊂'.exe'
-      :AndIf (≢info.assets)≥ind
-          url←ind⊃info.assets.browser_download_url
+      :If 9=⎕NC'info'
+          :If (⊂type)∊'ZIP' 'TAR'
+              url←('ZIP' 'TAR'⍳⊂type)⊃info.(zipball_url tarball_url)
+          :ElseIf 'EXE'≡type
+          :AndIf 0<≢info.assets
+              ind←(⎕C ¯4↑¨info.assets.name)⍳⊂'.exe'
+          :AndIf (≢info.assets)≥ind
+              url←ind⊃info.assets.browser_download_url
+          :EndIf
       :EndIf
     ∇
 
@@ -435,6 +438,22 @@
       :EndIf
       r←⍉names,[0.5]values
     ∇
+
+    ∇ info←repoName FindReleaseByTag tag;releases;bool
+    ⍝ Returns the namespace with the data of the release of `repoName` that is tagged `tag`, or `⍬` if there is none.\\
+    ⍝ A leading "v" is ignored on both sides. Draft releases are ignored.
+      info←⍬
+      releases←GetJson'https://api.github.com/repos/',_owner,'/',repoName,'/releases'
+      :If 0<≢releases
+      :AndIf 0<≢releases←((⊂⊂'true')≢¨releases.draft)/releases    ⍝ ⎕JSON imports true as ⊂'true'
+          bool←(DropLeadingV tag)∘≡¨DropLeadingV¨releases.tag_name
+          :If ∨/bool
+              info←⊃bool/releases
+          :EndIf
+      :EndIf
+    ∇
+
+    DropLeadingV←{((1↑⍵)∊'Vv')↓⍵}
 
     ∇ r←EncodeBlank r
       ((' '=r)/r)←⊂'%20'
