@@ -22,7 +22,14 @@
     ∇
 
     ∇ History
-      :Access Public Shared
+      :Access Public Shared  
+    ⍝ * 2.2.0 from 2026-12-12
+    ⍝   * Potentially breaking: `∆Details` and `∆QuickView` (injected by `GetIssue`) do not require an argument anymore,
+    ⍝     like those injected by `GetAllIssues` since 2.1.0; `∆QuickView` returns the creation date now as well
+    ⍝   * Bug fixes
+    ⍝     * `GetRelease` ignored its left argument `tag` and always returned the latest release
+    ⍝     * `GetJson` checked the HTTP status of the first page for all further pages
+    ⍝     * Wrong examples in the documentation of `CastTagname2Number` corrected
     ⍝ * 2.1.1 from 2026-06-22
     ⍝   * Bug fix: `CheckForUpdate` wrongly removed additional info from the version info.
     ⍝     As a result v1.2.3-beta-1 in the WS was not considered to be "worse" than v1.2.3 on GitHub
