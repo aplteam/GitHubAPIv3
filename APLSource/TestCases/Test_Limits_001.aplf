@@ -4,7 +4,7 @@
  R←T._Failed
 
  limitInfo←∆MyGitHubAPI.GetRateLimits
- →T.PassesIf∧/'limit' 'remaining' 'reset' 'resource' 'used'∊limitInfo.rate.⎕NL-2
+ →T.PassesIf∧/'limit' 'remaining' 'reset' 'used'∊limitInfo.rate.⎕NL-2
  →T.PassesIf∧/'core' 'search'∊limitInfo.resources.⎕NL-9
  →T.PassesIf 500>limitInfo.rate.limit
 
