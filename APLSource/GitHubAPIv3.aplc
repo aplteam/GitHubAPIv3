@@ -233,7 +233,7 @@
 
     ∇ number←CastTagname2Number text;vec;bool
       :Access Public Shared
-    ⍝ Takes something like `v12.34.567` or `v123.4.5.6789` and returns 1234567 and 1234567.6789 respectively.\\
+    ⍝ Takes something like `v12.34.567` or `v123.4.5.6789` and returns 120340567 and 1230040005.06789 respectively.\\
     ⍝ The items are called major.minor.patch.built with "built" being optional.\\
     ⍝ In case that is impossible (because `text` does not fulfil the criteria) `⍬` is returned.\\
     ⍝ Assumptions:
@@ -249,8 +249,8 @@
     ⍝ If the tag name does not fulfil the assumptions the conversion might fail; in that case `⍬` is
     ⍝ returned as result.
     ⍝ Examples:
-    ⍝ + 1.20.333 transforms into 120333
-    ⍝ + 12.12.123.12345 transforms into 1212123.12345\\
+    ⍝ + 1.20.333 transforms into 10200333
+    ⍝ + 12.12.123.12345 transforms into 120120123.12345\\
       number←⍬
       ⍝ This function might be called from a Shared method. when we need to address APLTreeUtils2 explicitly,
       ⍝ or from a n Instance method, when `A` is a ref pointing to APLTreeUtils2.

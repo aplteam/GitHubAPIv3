@@ -56,14 +56,14 @@ The `CastTagname2Number` method accepts input in the format `v1.2.3` or `v1.2.3.
 Some examples:
 
 ```
-   1002       ←→ G.CastTagname2Number 'v0.1.2'
- 102003       ←→ G.CastTagname2Number 'v1.2.3'
-1202003       ←→ G.CastTagname2Number 'v12.2.3'
- 102003.00004 ←→ G.CastTagname2Number 'v1.2.3.4'
-1202003.00004 ←→ G.CastTagname2Number 'v12.2.3.4'
+    10002       ←→ G.CastTagname2Number 'v0.1.2'
+ 10020003       ←→ G.CastTagname2Number 'v1.2.3'
+120020003       ←→ G.CastTagname2Number 'v12.2.3'
+ 10020003.00004 ←→ G.CastTagname2Number 'v1.2.3.4'
+120020003.00004 ←→ G.CastTagname2Number 'v12.2.3.4'
 ```
 
-Maxima are `99.99.999.99999`.
+Maxima are `999.999.9999.99999`.
 
 ## List of methods
 
@@ -76,6 +76,8 @@ GetAllReleases          Instance
 GetAllRepos             Instance 
 GetAllTopics            Instance 
 GetIssue                Instance 
+GetIssues               Instance
+GetLabelStats           Instance
 GetLatestReleaseInfo    Instance 
 GetLatestTag            Instance 
 GetMyRateLimits         Instance
