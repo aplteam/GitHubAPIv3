@@ -396,7 +396,7 @@
           link←2⊃r.Headers[ind;]
           h.URL←{¯1↓1↓⍵↑⍨¯1+⍵⍳';'}link
           r2←h.Run
-          (r.HttpMessage,' (',(⍕r.HttpStatus),')')Assert r.HttpStatus≡200
+          (r2.HttpMessage,' (',(⍕r2.HttpStatus),')')Assert r2.HttpStatus≡200
           data,←⎕JSON r2.Data
           :If 2<noOfPages
               ⍝ Fetch all remaining pages
@@ -404,7 +404,7 @@
               :For link :In links
                   h.URL←link
                   r2←h.Run
-                  (r.HttpMessage,' (',(⍕r.HttpStatus),')')Assert r.HttpStatus≡200
+                  (r2.HttpMessage,' (',(⍕r2.HttpStatus),')')Assert r2.HttpStatus≡200
                   data,←⎕JSON r2.Data
               :EndFor
           :EndIf
