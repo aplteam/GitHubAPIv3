@@ -70,6 +70,7 @@ Maxima are `999.999.9999.99999`.
 ```
 CastTagname2Number      Shared 
 CheckForUpdate          Instance
+CreateSearchIssuesParms Shared
 GetAllEndpoints         Shared
 GetAllIssues            Instance 
 GetAllReleases          Instance 
@@ -86,6 +87,7 @@ GetRateLimits           Shared
 GetRelease              Instance 
 GetReleaseInfoByTagName Instance 
 History                 Shared 
+SearchIssues            Instance
 Version                 Shared
 ```
 

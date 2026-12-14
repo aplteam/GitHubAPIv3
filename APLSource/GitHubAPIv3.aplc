@@ -23,10 +23,12 @@
 
     ∇ History
       :Access Public Shared  
-    ⍝ * 2.2.0 from 2026-12-12
+    ⍝ * 2.2.0 from 2026-12-14
+    ⍝   * Method `SearchIssues` (and `CreateSearchIssuesParms`) added: all issues of an owner with one search (#8)
     ⍝   * Potentially breaking: `∆Details` and `∆QuickView` (injected by `GetIssue`) do not require an argument anymore,
     ⍝     like those injected by `GetAllIssues` since 2.1.0; `∆QuickView` returns the creation date now as well
     ⍝   * Bug fixes
+    ⍝   * `GetJson` follows the "next" links of paged results instead of building the URLs of the pages itself
     ⍝     * `GetRelease` ignored its left argument `tag` and always returned the latest release
     ⍝     * `GetJson` checked the HTTP status of the first page for all further pages
     ⍝     * Wrong examples in the documentation of `CastTagname2Number` corrected
@@ -226,6 +228,51 @@
       InjectIssueFunctions ns
     ∇
 
+    ∇ parms←CreateSearchIssuesParms
+    ⍝ Returns a namespace with the parameters for `SearchIssues` and their defaults:
+    ⍝ * `includePrivate`: 1 includes issues of private repositories the token can see. Default: 0
+    ⍝ * `assignee`: a GitHub login. If not empty, only issues assigned to that login are returned. Default: ''
+    ⍝ * `state`: "open", "closed" or "all". Default: "open"
+    ⍝ * `perPage`: the number of issues GitHub sends per page; GitHub does not send more than 100. Default: 100
+      :Access Public Shared
+      parms←⎕NS''
+      parms.includePrivate←0
+      parms.assignee←''
+      parms.state←'open'
+      parms.perPage←100
+    ∇
+
+    ∇ issues←SearchIssues parms;query;gitPath;data;msg
+    ⍝ Returns the issues of all repositories of the owner, found with GitHub's search API.
+    ⍝ That takes one request for every `parms.perPage` issues, rather than one per repository.\\
+    ⍝ `parms` is a namespace created by `CreateSearchIssuesParms`, or `⍬` for the defaults.\\
+    ⍝ Pull requests are never included. Issues of forks are included, provided issues are enabled in the fork.\\
+    ⍝ Returns a vector of namespaces, one per issue, or an empty vector. Each namespace gets a variable
+    ⍝ `repository_name` and the functions `∆List`, `∆Details` and `∆QuickView` (see `GetIssue`).
+      :Access Public Instance
+      :If 0=≢parms
+          parms←CreateSearchIssuesParms
+      :EndIf
+      'Invalid "state"'⎕SIGNAL 11/⍨~(⊂parms.state)∊'open' 'closed' 'all'
+      query←'user:',_owner,'+is:issue'
+      query,←(~(⊂parms.state)∊⊂'all')/'+is:',parms.state
+      query,←(~parms.includePrivate)/'+is:public'
+      query,←(0<≢parms.assignee)/'+assignee:',parms.assignee
+      gitPath←'https://api.github.com/search/issues?q=',query,'&per_page=',⍕parms.perPage
+      data←'items'GetJson gitPath
+      'GitHub reports incomplete search results'Assert(⊂'false')≡data.incomplete_results
+      msg←'GitHub found ',(⍕data.total_count),' issues but delivered ',⍕≢data.items
+      msg Assert data.total_count=≢data.items
+      :If 0=≢data.items
+          issues←⍬
+      :Else
+          issues←⎕NS¨data.items     ⍝ Clones live in this instance; the originals are children of `data`
+          issues.repository_name←{⊃⌽'/'A.Split ⍵}¨issues.repository_url
+          issues.⎕DF issues.repository_name,¨(⊂' issue '),¨⍕¨issues.number
+          InjectIssueFunctions issues
+      :EndIf
+    ∇
+
     ∇ endpoints←GetAllEndpoints;gitPath;A;data
       :Access Public Shared
     ⍝ This method returns all REST endpoints offered by the API as a two-column matrix:\\
@@ -363,21 +410,18 @@
 
     ⍝ ------------------------------------------ Private stuff ----------------------------------
 
-      GetNoOfPages←{
-   ⍝ Takes HTTP headers and returns the number of pages. If there are not any a zero is returned.
-          headers←⍵
-          bool←'link'∘≡¨⎕C headers[;1]
-          0=+/bool:0
-          link←(bool⍳1)⊃headers[;2]
-          buff←' 'A.Split link
-          last←(¯1+⍴buff)⊃buff
-          buff←{⍵{(⍴'?page-')↓⍵[2]↑⍵[1]↓⍺}⊃'(&|\?)page=[0-9]{1,}'⎕S 0 1⊣⍵}last
-          ⊃⊃(//)⎕VFI buff
+      NextPageURL←{
+      ⍝ Takes the value of an HTTP "Link" header and returns the URL marked rel="next", or '' if there is none.
+          ⊃('<([^>]*)>;\s*rel="next"'⎕S'\1'⊢⍵),⊂''
       }
 
-    ∇ data←GetJson gitURL;h;json;r;noOfPages;i;ind;link;r2;links;H_
-    ⍝ Takes a URL and returns a namespace, possibly with sub namespaces.
-    ⍝ In case the result is virtually paged by the server this function collects all data!
+    ∇ data←{collect}GetJson gitURL;h;r;url;page;items;H_
+    ⍝ Takes a URL and returns what GitHub sent, converted by `⎕JSON`: a namespace, possibly with sub namespaces.\\
+    ⍝ In case GitHub splits the result into pages, this function follows the "next" links and collects all pages:
+    ⍝ * By default every page must be an array, and the result is the catenation of all pages.
+    ⍝ * When the optional left argument `collect` is the name of a member, every page must be an object holding an
+    ⍝   array with that name. The result is the first page, with that member holding the arrays of all pages.
+      collect←{0<⎕NC ⍵:⍎⍵ ⋄ ''}'collect'
       :If 0=⎕NC'H'
           H_←(⊃⊃⎕CLASS ⎕THIS).##.HttpCommand    ⍝ Called as a shared method
       :Else
@@ -395,25 +439,22 @@
       r←h.Run
       (r.HttpMessage,' (',(⍕r.HttpStatus),')')Assert r.HttpStatus≡200
       data←⎕JSON r.Data
-      noOfPages←GetNoOfPages r.Headers
-      :If 0<noOfPages
-          ⍝ Fetch second page
-          ind←r.Headers[;1]⍳⊂'Link'
-          link←2⊃r.Headers[ind;]
-          h.URL←{¯1↓1↓⍵↑⍨¯1+⍵⍳';'}link
-          r2←h.Run
-          (r2.HttpMessage,' (',(⍕r2.HttpStatus),')')Assert r2.HttpStatus≡200
-          data,←⎕JSON r2.Data
-          :If 2<noOfPages
-              ⍝ Fetch all remaining pages
-              links←({¯2↓1↓⍵↑⍨¯1+⍵⍳';'}link)∘{⍺,⍕⍵}¨2↓⍳noOfPages
-              :For link :In links
-                  h.URL←link
-                  r2←h.Run
-                  (r2.HttpMessage,' (',(⍕r2.HttpStatus),')')Assert r2.HttpStatus≡200
-                  data,←⎕JSON r2.Data
-              :EndFor
+      :If 0<≢collect
+          items←data⍎collect
+      :EndIf
+      :While 0<≢url←NextPageURL r.GetHeader'Link'
+          h.URL←url
+          r←h.Run
+          (r.HttpMessage,' (',(⍕r.HttpStatus),')')Assert r.HttpStatus≡200
+          page←⎕JSON r.Data
+          :If 0=≢collect
+              data,←page
+          :Else
+              items,←page⍎collect
           :EndIf
+      :EndWhile
+      :If 0<≢collect
+          ⍎'data.',collect,'←items'
       :EndIf
     ∇
 
