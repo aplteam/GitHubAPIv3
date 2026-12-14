@@ -1,0 +1,18 @@
+ R←Test_Search_020(stopFlag batchFlag);⎕TRAP;data;data2;parms;Key
+⍝ SearchIssues returns the same issues when GitHub has to send them in several pages.
+ ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
+ R←T._Failed
+
+ data←∆MyGitHubAPI.SearchIssues ⍬
+ parms←∆MyGitHubAPI.CreateSearchIssuesParms
+ parms.perPage←40
+ :If 40≥≢data                                          ⍝ Too few issues to cause paging
+     R←T._NotApplicable
+     :Return
+ :EndIf
+ data2←∆MyGitHubAPI.SearchIssues parms
+ Key←{{⍵[⍋⍵]}⍵.repository_name,¨'#',¨⍕¨⍵.number}
+ →T.PassesIf(Key data)≡Key data2
+
+ R←T._OK
+⍝Done

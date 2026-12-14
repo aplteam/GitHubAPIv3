@@ -1,0 +1,15 @@
+ R←Test_Search_030(stopFlag batchFlag);⎕TRAP;data;data2;parms;Key
+⍝ SearchIssues with includePrivate returns at least all issues the default search returns.
+ ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
+ R←T._Failed
+
+ ⍝ Whether issues of private repositories show up depends on the scopes of the token, so that is not checked.
+ data←∆MyGitHubAPI.SearchIssues ⍬
+ parms←∆MyGitHubAPI.CreateSearchIssuesParms
+ parms.includePrivate←1
+ data2←∆MyGitHubAPI.SearchIssues parms
+ Key←{⍵.repository_name,¨'#',¨⍕¨⍵.number}
+ →T.PassesIf∧/(Key data)∊Key data2
+
+ R←T._OK
+⍝Done

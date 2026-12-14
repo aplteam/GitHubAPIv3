@@ -1,0 +1,15 @@
+ R←Test_Search_040(stopFlag batchFlag);⎕TRAP;data;parms
+⍝ SearchIssues with state closed and an assignee returns only closed issues assigned to that login.
+ ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
+ R←T._Failed
+
+ parms←∆MyGitHubAPI.CreateSearchIssuesParms
+ parms.state←'closed'
+ parms.assignee←'aplteam'
+ data←∆MyGitHubAPI.SearchIssues parms
+ →T.PassesIf 0<≢data
+ →T.PassesIf∧/(⊂'closed')≡¨data.state
+ →T.PassesIf∧/{∨/(⊂'aplteam')≡¨⍵.login}¨data.assignees
+
+ R←T._OK
+⍝Done
